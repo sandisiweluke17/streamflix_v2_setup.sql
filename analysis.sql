@@ -20,3 +20,15 @@ SELECT plan,
 FROM users
 GROUP BY plan
 ORDER BY plan;
+
+-- Q5. Users who watched more than the overall average, with their total minutes
+WITH watch_time AS (
+    SELECT user_id, SUM(minutes_watched) AS total
+    FROM views
+    GROUP BY user_id
+)
+SELECT u.full_name, w.total
+FROM watch_time w
+JOIN users u ON u.user_id = w.user_id
+WHERE w.total > (SELECT AVG(total) FROM watch_time)
+ORDER BY w.total DESC;
