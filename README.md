@@ -1,1 +1,2 @@
-# streamflix_v2_setup.sql
+# Streamflix Growth Analysis
+SQL review of StreamFlix's growth over the past six months. Work is ongoing.
