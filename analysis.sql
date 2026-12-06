@@ -12,3 +12,11 @@ SELECT full_name,
 FROM users
 WHERE cancel_date IS NOT NULL
 ORDER BY days_stayed DESC;
+
+-- Q4. Average age of users on each plan
+-- Note: AVG ignores NULL ages, so each average uses only users whose age is known
+SELECT plan,
+       ROUND(AVG(age), 1) AS avg_age
+FROM users
+GROUP BY plan
+ORDER BY plan;
