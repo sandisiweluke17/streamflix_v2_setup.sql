@@ -32,3 +32,51 @@ FROM watch_time w
 JOIN users u ON u.user_id = w.user_id
 WHERE w.total > (SELECT AVG(total) FROM watch_time)
 ORDER BY w.total DESC;
+
+-- Q6. Total revenue per plan and each plan's share of all revenue
+WITH plan_revenue AS (
+    SELECT u.plan, SUM(p.amount) AS revenue
+    FROM payments p
+    JOIN users u ON u.user_id = p.user_id
+    GROUP BY u.plan
+)
+SELECT plan,
+       revenue,
+       ROUND(100.0 * revenue / (SELECT SUM(revenue) FROM plan_revenue), 1) AS pct_of_total
+FROM plan_revenue
+ORDER BY revenue DESC;
+
+-- Q7. Shows played more than the average number of plays
+WITH show_plays AS (
+    SELECT s.title, COUNT(*) AS plays
+    FROM views v
+    JOIN shows s ON s.show_id = v.show_id
+    GROUP BY s.show_id
+)
+SELECT title, plays
+FROM show_plays
+WHERE plays > (SELECT AVG(plays) FROM show_plays)
+ORDER BY plays DESC;
+
+-- Q8. Most engaged user (most minutes watched) in each country
+-- Note: country is cleaned with UPPER(TRIM(...)) because it has messy spellings.
+-- Users who never watched anything are excluded by the JOIN (they have 0 minutes).
+WITH user_watch AS (
+    SELECT u.user_id,
+           u.full_name,
+           UPPER(TRIM(u.country)) AS country,
+           SUM(v.minutes_watched) AS total
+    FROM users u
+    JOIN views v ON v.user_id = u.user_id
+    GROUP BY u.user_id
+),
+ranked AS (
+    SELECT country, full_name, total,
+           ROW_NUMBER() OVER (PARTITION BY country ORDER BY total DESC) AS rn
+    FROM user_watch
+)
+SELECT country, full_name, total
+FROM ranked
+WHERE rn = 1
+ORDER BY country;
+
