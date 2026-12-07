@@ -155,3 +155,61 @@ SELECT full_name,
        NTILE(4) OVER (ORDER BY total DESC) AS quartile
 FROM user_watch
 ORDER BY total DESC, full_name;
+
+-- Q14. Monthly revenue and a running (cumulative) total, earliest month first
+WITH monthly AS (
+    SELECT strftime('%Y-%m', pay_date) AS month,
+           SUM(amount) AS revenue
+    FROM payments
+    GROUP BY month
+)
+SELECT month,
+       revenue,
+       SUM(revenue) OVER (ORDER BY month) AS running_total
+FROM monthly
+ORDER BY month;
+
+-- Q15. Signups per month and the month-over-month change
+-- Note: the first month's change is NULL because there is no previous month.
+WITH monthly AS (
+    SELECT strftime('%Y-%m', signup_date) AS month,
+           COUNT(*) AS signups
+    FROM users
+    GROUP BY month
+)
+SELECT month,
+       signups,
+       signups - LAG(signups) OVER (ORDER BY month) AS change
+FROM monthly
+ORDER BY month;
+
+-- Q16. Monthly revenue and the percentage change from the previous month
+-- Note: the first month has no previous month, so its change is NULL.
+WITH monthly AS (
+    SELECT strftime('%Y-%m', pay_date) AS month,
+           SUM(amount) AS revenue
+    FROM payments
+    GROUP BY month
+),
+with_prev AS (
+    SELECT month,
+           revenue,
+           LAG(revenue) OVER (ORDER BY month) AS prev_revenue
+    FROM monthly
+)
+SELECT month,
+       revenue,
+       prev_revenue,
+       ROUND(100.0 * (revenue - prev_revenue) / prev_revenue, 1) AS pct_change
+FROM with_prev
+ORDER BY month;
+
+-- Q17. User 1's views in date order and the days since their previous view
+-- Note: the first view has no previous view, so days_since_prev is NULL.
+SELECT view_id,
+       watch_date,
+       julianday(watch_date)
+         - julianday(LAG(watch_date) OVER (ORDER BY watch_date, view_id)) AS days_since_prev
+FROM views
+WHERE user_id = 1
+ORDER BY watch_date, view_id;
