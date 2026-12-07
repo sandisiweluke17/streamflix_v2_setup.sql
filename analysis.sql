@@ -213,3 +213,50 @@ SELECT view_id,
 FROM views
 WHERE user_id = 1
 ORDER BY watch_date, view_id;
+
+-- Q18. Cohort retention: users by signup month, how many are still active, and retention %
+SELECT strftime('%Y-%m', signup_date) AS cohort,
+       COUNT(*) AS total_users,
+       SUM(is_active) AS still_active,
+       ROUND(100.0 * SUM(is_active) / COUNT(*), 1) AS retention_pct
+FROM users
+GROUP BY cohort
+ORDER BY cohort;
+
+-- Q19. Cohorts ordered by retention, best first and worst last
+-- Note: June has only 1 user, so its 100% is not reliable.
+-- February to May tie at 75.0%; cohort month is used as the tie-breaker.
+WITH cohorts AS (
+    SELECT strftime('%Y-%m', signup_date) AS cohort,
+           COUNT(*) AS total_users,
+           SUM(is_active) AS still_active,
+           ROUND(100.0 * SUM(is_active) / COUNT(*), 1) AS retention_pct
+    FROM users
+    GROUP BY cohort
+)
+SELECT cohort,
+       total_users,
+       retention_pct
+FROM cohorts
+ORDER BY retention_pct DESC, cohort;
+
+-- Q20. Does watching anything predict whether a user stays subscribed?
+-- Business question: are users who never watch StreamFlix the ones who cancel?
+-- If so, management should push new subscribers to watch something soon after signing up.
+-- Technique: CTE + LEFT JOIN + COALESCE + CASE (LEFT JOIN keeps the users with no views).
+WITH user_watch AS (
+    SELECT u.user_id,
+           u.is_active,
+           COALESCE(SUM(v.minutes_watched), 0) AS total_minutes
+    FROM users u
+    LEFT JOIN views v ON v.user_id = u.user_id
+    GROUP BY u.user_id
+)
+SELECT CASE WHEN total_minutes = 0 THEN 'Never watched' ELSE 'Watched' END AS viewer_type,
+       COUNT(*) AS users,
+       SUM(is_active) AS still_active,
+       ROUND(100.0 * SUM(is_active) / COUNT(*), 1) AS retention_pct
+FROM user_watch
+GROUP BY viewer_type
+ORDER BY retention_pct;
+
